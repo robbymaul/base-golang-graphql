@@ -27,7 +27,7 @@ func NewRepository(cfg *config.Config) (*Repository, error) {
 		Username:        cfg.DatabaseUser,
 		Password:        cfg.DatabasePass,
 		Database:        cfg.DatabaseName,
-		Driver:          database.DriverPostgresSql,
+		Driver:          database.DriverMysql,
 		SslMode:         cfg.DatabaseSslMode,
 		TimeZone:        cfg.DatabaseTimezone,
 		MaxIdleConn:     &maxIdleConn,

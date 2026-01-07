@@ -1,12 +1,15 @@
 package database
 
 import (
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	databasemysql "application/pkg/database/mysql"
+	databasepsql "application/pkg/database/psql"
+	"fmt"
 	"log"
 	"os"
 	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 type Database struct {
@@ -38,6 +41,9 @@ func NewDatabase(config Config) (*Database, error) {
 // initial database
 func (d *Database) Init() error {
 	var level logger.LogLevel
+	var err error
+	var connection *gorm.DB
+
 	if d.Config.AppMode == "PRODUCTION" {
 		level = logger.Error
 	} else {
@@ -53,12 +59,25 @@ func (d *Database) Init() error {
 			Colorful:             true,        // Disable color
 		},
 	)
+
 	// create connection
-	connection, err := gorm.Open(postgres.Open(d.DSN), &gorm.Config{
-		Logger: newLogger,
-	})
-	if err != nil {
-		return err
+	switch d.Config.Driver {
+	case DriverPostgresSql:
+		connection, err = databasepsql.Connection(d.DSN, &gorm.Config{
+			Logger: newLogger,
+		})
+		if err != nil {
+			return err
+		}
+	case DriverMysql:
+		connection, err = databasemysql.Connection(d.DSN, &gorm.Config{
+			Logger: newLogger,
+		})
+		if err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("connection database unsupported driver '%s'", d.Config.Driver)
 	}
 
 	db, err := connection.DB()

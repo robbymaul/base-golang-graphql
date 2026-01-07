@@ -4,6 +4,7 @@ import (
 	"application/api/routes"
 	"application/app/repositories"
 	"application/config"
+	"application/graph"
 	"application/pkg/middleware"
 	"context"
 	"errors"
@@ -15,9 +16,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/gorilla/mux"
+	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -132,7 +136,15 @@ func GetListenPort(i uint16) string {
 	return "0.0.0.0:0"
 }
 
-func InitServer(startTime time.Time, appVersion string, signature string, cfg *config.Config, repo *repositories.RepositoryContext) (*gin.Engine, error) {
+func InitServer(startTime time.Time, appVersion string, signature string, cfg *config.Config, repo *repositories.RepositoryContext) (*mux.Router, error) {
+	srv := handler.NewDefaultServer(
+		graph.NewExecutableSchema(
+			graph.Config{
+				Resolvers: graph.NewResolver(time.Now(), "", cfg, repo),
+			},
+		),
+	)
+	router := mux.NewRouter()
 
 	if cfg.AppMode == "PRODUCTION" {
 		gin.SetMode(gin.ReleaseMode)
@@ -158,7 +170,10 @@ func InitServer(startTime time.Time, appVersion string, signature string, cfg *c
 
 	route.RegisterCoreServicesRoutes()
 
-	return e, nil
+	// GraphQL Endpoint: POST /api/v1/graphql
+	router.Handle("/api/v1/graphql", srv)
+
+	return router, nil
 }
 
 func (cmd *Command) GracefulShutdown(server *http.Server, cfg *config.Config, repo *repositories.Repository) {
@@ -229,6 +244,11 @@ func HandleBootFlags(cmd *Command) *BootOptions {
 }
 
 func Load(bootOptions *BootOptions) (*config.Config, error) {
+	err := godotenv.Load(".env")
+	if err != nil {
+		return nil, err
+	}
+
 	cfg := new(config.Config)
 	if err := envconfig.Process(bootOptions.EnvPrefix, cfg); err != nil {
 		return nil, err

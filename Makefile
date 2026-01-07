@@ -3,7 +3,7 @@
 ############
 PROJECT_ROOT ?=$(shell pwd)
 WORK_DIR ?=$(PROJECT_ROOT)
-PROJECT_SLUG :=payment-service
+PROJECT_SLUG :=service
 
 MIGRATE_DIR :=$(WORK_DIR)/migrations
 PROJECT_CONFIG ?=.env
@@ -51,10 +51,29 @@ go-mod-tidy:
 	@echo " > go mod tidy done ...."
 
 ## vendor : download dependencies to vendor folder
+.PHONY: vendor
 vendor: go-mod-tidy go.mod
 	@-echo " > vendor : installing dependencies"
 	@go mod vendor
 	@-echo " > vendor : done"
+
+.PHONY: graphql
+graphql: 
+	@-echo " > graphql : installing dependencies"
+	@go get -t github.com/99designs/gqlgen
+	@-echo " > graphql : done"
+
+.PHONY: graphql-config
+graphql-config: grapql
+	@-echo " > init: graphql config"
+	@go gqlgen init
+	@-echo " > init: graphql config done"
+
+.PHONY: graphql-generate
+graphql-generate: vendor
+	@-echo " > generate: graphql"
+	@go run github.com/99designs/gqlgen generate
+	@-echo " > generate: graphql done"
 
 ###########
 # RELEASE #
